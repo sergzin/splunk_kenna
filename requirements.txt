@@ -1,0 +1,1 @@
+splunk_add_on_ucc_framework==6.1.0

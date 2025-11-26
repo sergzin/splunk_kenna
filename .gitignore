@@ -2,3 +2,7 @@
 .venv
 __pycache__/
 *.py[cod]
+**/output/
+.DS_Store
+__pycache__
+*.log
