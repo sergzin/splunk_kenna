@@ -30,9 +30,9 @@ def get_account_config(session_key: str, account_name: str):
 
 
 def get_data_from_api(logger: logging.Logger, api_host: str, api_key: str, start_date: datetime, end_date: datetime):
-    logger.info(f"Getting data from Kenna API for: {start_date=} - {end_date=}")
     start = start_date.strftime("%Y-%m-%d")
     end = end_date.strftime("%Y-%m-%d")
+    logger.info(f"Getting data from Kenna API for: {start=} - {end=}")
 
     params = {"start_date": start, "end_date": end}
     query_string = urllib.parse.urlencode(params)
@@ -55,7 +55,7 @@ def get_data_from_api(logger: logging.Logger, api_host: str, api_key: str, start
         raise Exception(f"Error getting audit logs from Kenna API: {response.reason}")
     body = response.read()
     logger.debug(f"Response size: {len(body)}")
-    text = gzip.decompress(body).decode()
+    text = gzip.decompress(body)
     yield from text.splitlines()
 
 
@@ -117,11 +117,20 @@ def stream_events(inputs: smi.InputDefinition, event_writer: smi.EventWriter):
                 logger.error(f"Skipping {input_name=}. Data for {start_date=} is unexpected future date.")
                 continue
 
+            # if the date difference is 1 day, use end_date as start_date. This prevents ingesting overlapping events
+            if abs(start_datetime.date() - end_datetime.date()) == timedelta(days=1):
+                logger.info(f"Difference between {start_datetime} and {end_datetime} is 1 day. Using end_date as start_date")
+                start_datetime = end_datetime
+
             data = get_data_from_api(logger, api_url, api_key, start_datetime, end_datetime)
             sourcetype = "kenna:audit_log"
             count = 0
             for line in data:
-                audit_event = json.loads(line).pop("audit_log_event")
+                try:
+                    audit_event = json.loads(line).pop("audit_log_event")
+                except json.decoder.JSONDecodeError as je:
+                    logger.error(f"Error: {je}. Skipping {line=}. It's not a valid JSON.")
+                    continue
                 # convert individual event to JSON
                 event_data = json.dumps(audit_event)
                 # parse time and convert it to epoch timestamp

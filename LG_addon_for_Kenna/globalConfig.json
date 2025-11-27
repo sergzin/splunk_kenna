@@ -210,7 +210,7 @@
     "meta": {
         "name": "LG_addon_for_Kenna",
         "restRoot": "LG_addon_for_Kenna",
-        "version": "0.0.0+c045bc0",
+        "version": "0.0.0+20e3199",
         "displayName": "LG addon for Kenna audit logs",
         "schemaVersion": "0.0.10",
         "checkForUpdates": false,
